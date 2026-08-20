@@ -1,35 +1,46 @@
-import { useEffect, useState } from 'react'
-import { api, type Duplicate } from '../lib/api'
-import { EmptyState, ErrorState, PageHeader, QualityMeter } from '../components/ui'
+import { useEffect, useState } from "react";
+import { api, type Duplicate } from "../lib/api";
+import {
+  EmptyState,
+  ErrorState,
+  PageHeader,
+  QualityMeter,
+} from "../components/ui";
 
 export function DuplicatesPage() {
-  const [rows, setRows] = useState<Duplicate[]>([])
-  const [err, setErr] = useState<string | null>(null)
-  const [status, setStatus] = useState('open')
-  const [explain, setExplain] = useState<Record<string, string>>({})
-  const [busy, setBusy] = useState<string | null>(null)
+  const [rows, setRows] = useState<Duplicate[]>([]);
+  const [err, setErr] = useState<string | null>(null);
+  const [status, setStatus] = useState("open");
+  const [explain, setExplain] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState<string | null>(null);
 
   function load(s = status) {
-    api.duplicates(s).then((r) => setRows(r.results)).catch((e: Error) => setErr(e.message))
+    api
+      .duplicates(s)
+      .then((r) => setRows(r.results))
+      .catch((e: Error) => setErr(e.message));
   }
 
   useEffect(() => {
-    load(status)
-  }, [status])
+    api
+      .duplicates(status)
+      .then((r) => setRows(r.results))
+      .catch((e: Error) => setErr(e.message));
+  }, [status]);
 
   async function act(id: string, action: string) {
-    setBusy(id)
-    await api.resolveDup(id, action)
-    setBusy(null)
-    load()
+    setBusy(id);
+    await api.resolveDup(id, action);
+    setBusy(null);
+    load();
   }
 
   async function why(id: string) {
-    const { explanation } = await api.explainDup(id)
-    setExplain((e) => ({ ...e, [id]: explanation }))
+    const { explanation } = await api.explainDup(id);
+    setExplain((e) => ({ ...e, [id]: explanation }));
   }
 
-  if (err) return <ErrorState message={err} />
+  if (err) return <ErrorState message={err} />;
 
   return (
     <>
@@ -43,13 +54,16 @@ export function DuplicatesPage() {
         </select>
       </div>
       {rows.length === 0 ? (
-        <EmptyState title="Queue is clear" body="No pairs in this status. Run an import to regenerate candidates." />
+        <EmptyState
+          title="Queue is clear"
+          body="No pairs in this status. Run an import to regenerate candidates."
+        />
       ) : (
         rows.map((d) => (
           <article key={d.id} className="compare">
             <header>
               <strong>{Math.round(d.confidence * 100)}% confidence</strong>
-              <span>{d.confidence >= 0.95 ? 'High' : 'Needs review'}</span>
+              <span>{d.confidence >= 0.95 ? "High" : "Needs review"}</span>
             </header>
             <div className="vs">
               <Card
@@ -78,18 +92,33 @@ export function DuplicatesPage() {
               ))}
             </ul>
             {explain[d.id] && <p className="insight-line">{explain[d.id]}</p>}
-            {status === 'open' || status === 'later' ? (
+            {status === "open" || status === "later" ? (
               <div className="actions">
                 <button type="button" className="btn" onClick={() => why(d.id)}>
                   Explain
                 </button>
-                <button type="button" className="btn" disabled={busy === d.id} onClick={() => act(d.id, 'later')}>
+                <button
+                  type="button"
+                  className="btn"
+                  disabled={busy === d.id}
+                  onClick={() => act(d.id, "later")}
+                >
                   Review later
                 </button>
-                <button type="button" className="btn" disabled={busy === d.id} onClick={() => act(d.id, 'separate')}>
+                <button
+                  type="button"
+                  className="btn"
+                  disabled={busy === d.id}
+                  onClick={() => act(d.id, "separate")}
+                >
                   Keep separate
                 </button>
-                <button type="button" className="btn primary" disabled={busy === d.id} onClick={() => act(d.id, 'merge')}>
+                <button
+                  type="button"
+                  className="btn primary"
+                  disabled={busy === d.id}
+                  onClick={() => act(d.id, "merge")}
+                >
                   Merge
                 </button>
               </div>
@@ -98,7 +127,7 @@ export function DuplicatesPage() {
         ))
       )}
     </>
-  )
+  );
 }
 
 function Card({
@@ -110,22 +139,24 @@ function Card({
   email,
   q,
 }: {
-  name: string
-  city: string
-  type: string
-  web: string
-  phone: string
-  email: string
-  q: number
+  name: string;
+  city: string;
+  type: string;
+  web: string;
+  phone: string;
+  email: string;
+  q: number;
 }) {
   return (
     <div className="panel inner">
       <h3>{name}</h3>
-      <p className="meta">{type} · {city || '—'}</p>
-      <p>{web || 'No website'}</p>
-      <p>{phone || 'No phone'}</p>
-      <p>{email || 'No email'}</p>
+      <p className="meta">
+        {type} · {city || "—"}
+      </p>
+      <p>{web || "No website"}</p>
+      <p>{phone || "No phone"}</p>
+      <p>{email || "No email"}</p>
       <QualityMeter score={q} />
     </div>
-  )
+  );
 }

@@ -2,8 +2,8 @@
 
 **Product:** Meridian  
 **Positioning:** Event-industry data intelligence (not a scraper, not a generic CRM)  
-**Inspection date:** 19 August 2026  
-**Baseline repo:** Vite 8 + React 19 + TypeScript starter (`my-react-app`). No backend, database, routes, or product UI existed.
+**Inspection date:** 20 August 2026  
+**Baseline repo:** Vite 8 + React 19 + TypeScript with an Express + SQLite operator console, modular source adapters, ingestion pipeline, AI provider abstraction, and product UI already in place.
 
 ## Problem statement
 
@@ -19,17 +19,17 @@ Meridian’s job is to turn **authorized, permitted sources** into a **durable, 
 
 ## User personas
 
-| Persona | Goal | Jobs to be done |
-|---|---|---|
-| **Partnerships / BD** | Find planners and venues worth contacting | Search, filter by city/type/completeness, export, CRM sync |
-| **Data operations** | Keep the dataset clean | Run imports, review duplicates, inspect quality, watch crawl runs |
-| **RevOps / CRM owner** | Keep HubSpot/Salesforce aligned | Batch sync, see errors, avoid duplicate CRM records |
-| **Compliance / legal** | Prove we did not scrape prohibited sources | Source adapters, audit logs, documented restrictions |
+| Persona                | Goal                                       | Jobs to be done                                                   |
+| ---------------------- | ------------------------------------------ | ----------------------------------------------------------------- |
+| **Partnerships / BD**  | Find planners and venues worth contacting  | Search, filter by city/type/completeness, export, CRM sync        |
+| **Data operations**    | Keep the dataset clean                     | Run imports, review duplicates, inspect quality, watch crawl runs |
+| **RevOps / CRM owner** | Keep HubSpot/Salesforce aligned            | Batch sync, see errors, avoid duplicate CRM records               |
+| **Compliance / legal** | Prove we did not scrape prohibited sources | Source adapters, audit logs, documented restrictions              |
 
 ## User journey
 
 1. Open the dashboard and immediately see **dataset health** (counts, quality, duplicates, automation).
-2. Ask a natural-language question *or* use structured filters (“wedding planners in New York with websites and emails”).
+2. Ask a natural-language question _or_ use structured filters (“wedding planners in New York with websites and emails”).
 3. Scan planners vs venues, sort by quality or recency.
 4. Open an organization: contact, provenance, quality, AI summary, change history, possible duplicates.
 5. Resolve duplicate pairs (merge / keep separate / later).
@@ -70,18 +70,18 @@ Figma (`TCE --- Owned`, node `1-47`) could not be loaded (unauthenticated / time
 
 - PartySlate Terms of Use prohibit automated queries, scraping, and harvesting Pro information for commercial use (see `docs/COMPLIANCE.md`)
 - No Figma file contents were available at build time
-- Starter stack had no server, DB, or UI kit
+- Local stack uses Express, SQLite, and reusable React/CSS primitives rather than a third-party UI kit
 - LLM features must degrade to deterministic + mock providers
 
 ## Risks
 
-| Risk | Mitigation |
-|---|---|
-| Unauthorized scraping | Mock adapter only; authorized adapter is a documented stub |
-| False-positive merges | Thresholds + mandatory review band 0.80–0.95 |
+| Risk                             | Mitigation                                                      |
+| -------------------------------- | --------------------------------------------------------------- |
+| Unauthorized scraping            | Mock adapter only; authorized adapter is a documented stub      |
+| False-positive merges            | Thresholds + mandatory review band 0.80–0.95                    |
 | Spam / CAN-SPAM misuse of emails | Export is for CRM; product copy warns against unsolicited email |
-| SQLite vs Postgres drift | Shared SQL dialect subset; compose file for Postgres |
-| LLM hallucination | Deterministic pipeline owns facts; LLM explains/classifies only |
+| SQLite vs Postgres drift         | Shared SQL dialect subset; compose file for Postgres            |
+| LLM hallucination                | Deterministic pipeline owns facts; LLM explains/classifies only |
 
 ## MVP scope
 
