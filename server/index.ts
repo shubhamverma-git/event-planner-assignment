@@ -499,6 +499,88 @@ app.post("/api/search/ai", async (req, res) => {
   res.json({ parsed, query });
 });
 
+app.post("/api/agent", async (req, res) => {
+  const message = String(req.body.message || "").trim();
+  if (!message) return res.status(400).json({ error: "Message is required" });
+
+  const parsed = await getAI().parseSearch(message);
+  const lower = message.toLowerCase();
+  const active = "status = 'ACTIVE'";
+  const resultRows = db
+    .prepare(
+      `SELECT id, business_name, type, city, state, website, email, quality_score
+       FROM organizations WHERE ${active}
+       ${parsed.type ? "AND type = ?" : ""}
+       ${parsed.city ? "AND lower(city) = lower(?)" : ""}
+       ${parsed.category ? "AND lower(services) LIKE ?" : ""}
+       ${parsed.hasEmail ? "AND email IS NOT NULL AND email != ''" : ""}
+       ${parsed.hasWebsite ? "AND website IS NOT NULL AND website != ''" : ""}
+       ORDER BY quality_score DESC, updated_at DESC LIMIT 6`,
+    )
+    .all(
+      ...(parsed.type ? [parsed.type] : []),
+      ...(parsed.city ? [parsed.city] : []),
+      ...(parsed.category
+        ? [`%${String(parsed.category).toLowerCase()}%`]
+        : []),
+    ) as Array<Record<string, unknown>>;
+
+  const total = (
+    db
+      .prepare(`SELECT COUNT(*) c FROM organizations WHERE ${active}`)
+      .get() as {
+      c: number;
+    }
+  ).c;
+  const duplicateCount = (
+    db
+      .prepare(
+        `SELECT COUNT(*) c FROM dedup_candidates WHERE status IN ('open','later')`,
+      )
+      .get() as { c: number }
+  ).c;
+  const missingEmail = (
+    db
+      .prepare(
+        `SELECT COUNT(*) c FROM organizations WHERE ${active} AND (email IS NULL OR email='')`,
+      )
+      .get() as { c: number }
+  ).c;
+  const missingWebsite = (
+    db
+      .prepare(
+        `SELECT COUNT(*) c FROM organizations WHERE ${active} AND (website IS NULL OR website='')`,
+      )
+      .get() as { c: number }
+  ).c;
+
+  let answer = `I found ${resultRows.length} matching organizations from the live Meridian dataset.`;
+  if (lower.includes("duplicate")) {
+    answer = `${duplicateCount} duplicate candidates are waiting for review. Start with the highest-confidence pairs before syncing CRM.`;
+  } else if (lower.includes("missing") || lower.includes("quality")) {
+    answer = `${missingWebsite} records are missing websites and ${missingEmail} are missing public business emails. Resolve those gaps before outreach.`;
+  } else if (lower.includes("health") || lower.includes("overview")) {
+    answer = `The active dataset contains ${total} organizations, with ${duplicateCount} duplicate candidates in the review queue.`;
+  } else if (!resultRows.length) {
+    answer =
+      "I could not find a matching segment. Try naming a city, planner or venue, and whether you need an email or website.";
+  }
+
+  res.json({
+    answer,
+    parsed,
+    provider: process.env.OPENAI_API_KEY
+      ? "openai + deterministic tools"
+      : "mock agent + deterministic tools",
+    results: resultRows,
+    suggestions: [
+      "Show duplicate candidates that need review",
+      "Which records are missing websites or emails?",
+      "Find wedding venues in Miami with websites",
+    ],
+  });
+});
+
 app.post("/api/import/mock", async (_req, res) => {
   try {
     const stats = await withRetries(
